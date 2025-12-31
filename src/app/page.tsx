@@ -1,65 +1,467 @@
-import Image from "next/image";
+'use client';
+
+import { useState, useCallback, useEffect } from 'react';
+import { v4 as uuidv4 } from 'uuid';
+import AddressInput from '@/components/AddressInput';
+import PlantPalette, { PLANTS } from '@/components/PlantPalette';
+import StructurePalette from '@/components/StructurePalette';
+import AIChat from '@/components/AIChat';
+import GridCanvas, { type CanvasPlant, type CanvasStructure } from '@/components/GridCanvas';
+import { useGardenState } from '@/hooks/useGardenState';
+import type { PropertyData, Plant } from '@/types/garden';
+
+type AppMode = 'location' | 'lot-setup' | 'design';
+type RightTab = 'details' | 'ai';
+type LeftTab = 'plants' | 'structures';
 
 export default function Home() {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+  const { garden, setProperty } = useGardenState();
+
+  // Start with 'location' always to avoid hydration mismatch, then update on client
+  const [mode, setMode] = useState<AppMode>('location');
+  const [isHydrated, setIsHydrated] = useState(false);
+
+  // Fix hydration: calculate correct mode only on client after mount
+  useEffect(() => {
+    setIsHydrated(true);
+    if (garden.property.lotAreaSqFt && garden.property.address) {
+      setMode('design');
+    } else if (garden.property.address) {
+      setMode('lot-setup');
+    }
+  }, [garden.property.lotAreaSqFt, garden.property.address]);
+
+  const [selectedPlant, setSelectedPlant] = useState<Plant | null>(null);
+  const [leftTab, setLeftTab] = useState<LeftTab>('plants');
+  const [rightTab, setRightTab] = useState<RightTab>('details');
+
+  // Canvas items (local state for now)
+  const [canvasPlants, setCanvasPlants] = useState<CanvasPlant[]>([]);
+  const [canvasStructures, setCanvasStructures] = useState<CanvasStructure[]>([]);
+  const [selectedPlantId, setSelectedPlantId] = useState<string | null>(null);
+  const [selectedStructureId, setSelectedStructureId] = useState<string | null>(null);
+
+  // Lot dimensions
+  const [lotWidth, setLotWidth] = useState<number>(garden.property.lotWidthFt || 60);
+  const [lotDepth, setLotDepth] = useState<number>(garden.property.lotDepthFt || 100);
+
+  // Fetch environment data
+  const fetchEnvironmentData = useCallback(async (coords: { lat: number; lng: number }) => {
+    try {
+      const response = await fetch(`/api/environment?lat=${coords.lat}&lng=${coords.lng}`);
+      if (response.ok) return await response.json();
+    } catch (error) {
+      console.error('Failed to fetch environment data:', error);
+    }
+    return null;
+  }, []);
+
+  // Handle location selection
+  const handleAddressSelect = useCallback(async (property: PropertyData) => {
+    const envData = await fetchEnvironmentData(property.coordinates);
+    setProperty({
+      ...property,
+      hardinessZone: envData?.hardinessZone,
+      soilType: envData?.estimatedSoilType,
+      annualRainfallInches: envData?.avgAnnualRainfallInches,
+    });
+    setMode('lot-setup');
+  }, [setProperty, fetchEnvironmentData]);
+
+  // Handle lot setup completion
+  const handleLotSetupComplete = useCallback(() => {
+    setProperty({
+      ...garden.property,
+      lotWidthFt: lotWidth,
+      lotDepthFt: lotDepth,
+      lotAreaSqFt: lotWidth * lotDepth,
+    });
+    setMode('design');
+  }, [garden.property, setProperty, lotWidth, lotDepth]);
+
+  // Handle plant placement on canvas
+  const handlePlantPlace = useCallback((position: { x: number; y: number }) => {
+    if (!selectedPlant) return;
+    const newPlant: CanvasPlant = {
+      id: uuidv4(),
+      plantId: selectedPlant.id,
+      x: position.x,
+      y: position.y,
+    };
+    setCanvasPlants(prev => [...prev, newPlant]);
+  }, [selectedPlant]);
+
+  // Handle plant move (drag-and-drop)
+  const handlePlantMove = useCallback((plantId: string, position: { x: number; y: number }) => {
+    setCanvasPlants(prev => prev.map(p =>
+      p.id === plantId ? { ...p, x: position.x, y: position.y } : p
+    ));
+  }, []);
+
+  // Handle structure move (drag-and-drop)
+  const handleStructureMove = useCallback((structureId: string, position: { x: number; y: number }) => {
+    setCanvasStructures(prev => prev.map(s =>
+      s.id === structureId ? { ...s, x: position.x, y: position.y } : s
+    ));
+  }, []);
+
+  // Handle structure resize/update
+  const handleStructureUpdate = useCallback((structureId: string, updates: { x: number; y: number; width: number; height: number }) => {
+    setCanvasStructures(prev => prev.map(s =>
+      s.id === structureId ? { ...s, ...updates } : s
+    ));
+  }, []);
+
+  // Handle structure add
+  const handleStructureAdd = useCallback((structure: { type: string; width: number; height: number; label: string }) => {
+    const newStructure: CanvasStructure = {
+      id: uuidv4(),
+      type: structure.type as CanvasStructure['type'],
+      x: 5, // Default position
+      y: 5,
+      width: structure.width,
+      height: structure.height,
+      label: structure.label,
+    };
+    setCanvasStructures(prev => [...prev, newStructure]);
+  }, []);
+
+  // Get selected items
+  const selectedCanvasPlant = selectedPlantId ? canvasPlants.find(p => p.id === selectedPlantId) : null;
+  const selectedPlantDetails = selectedCanvasPlant ? PLANTS.find(p => p.id === selectedCanvasPlant.plantId) : null;
+  const selectedStructure = selectedStructureId ? canvasStructures.find(s => s.id === selectedStructureId) : null;
+
+  // Show loading state during hydration to prevent mismatch
+  if (!isHydrated) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-green-50 to-white dark:from-neutral-950 dark:to-neutral-900">
+        <div className="text-center">
+          <div className="text-6xl mb-4 animate-pulse">🌱</div>
+          <p className="text-neutral-500">Loading GardenCanvas...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Location input mode
+  if (mode === 'location') {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center p-8 bg-gradient-to-b from-green-50 to-white dark:from-neutral-950 dark:to-neutral-900">
+        <div className="mb-8 text-center animate-fade-in">
+          <div className="text-6xl mb-4">🌱</div>
+          <h1 className="text-4xl font-bold text-green-800 dark:text-green-400 mb-2">GardenCanvas</h1>
+          <p className="text-lg text-neutral-600 dark:text-neutral-400 max-w-md">
+            Design your garden with location-aware plant recommendations
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        <div className="w-full max-w-2xl">
+          <AddressInput onAddressSelect={handleAddressSelect} />
         </div>
-      </main>
+        <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl">
+          {[
+            { icon: '📍', title: 'Auto Zone Detection', desc: 'Hardiness zone & climate data' },
+            { icon: '📐', title: 'Custom Lot Layout', desc: 'Design to scale' },
+            { icon: '🤖', title: 'AI Advisor', desc: 'Personalized tips' },
+          ].map(f => (
+            <div key={f.title} className="bg-white dark:bg-neutral-800 p-6 rounded-xl shadow-sm border border-neutral-200 dark:border-neutral-700 text-center">
+              <div className="text-3xl mb-2">{f.icon}</div>
+              <h3 className="font-semibold mb-1">{f.title}</h3>
+              <p className="text-sm text-neutral-500">{f.desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // Lot setup mode
+  if (mode === 'lot-setup') {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center p-8 bg-gradient-to-b from-green-50 to-white dark:from-neutral-950 dark:to-neutral-900">
+        <div className="mb-6 text-center">
+          <h2 className="text-2xl font-bold text-neutral-800 dark:text-neutral-200">Set Up Your Lot</h2>
+          <p className="text-neutral-500 mt-1">{garden.property.formattedAddress || garden.property.address}</p>
+          <div className="flex justify-center gap-2 mt-3">
+            {garden.property.hardinessZone && (
+              <span className="px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm font-medium">
+                Zone {garden.property.hardinessZone}
+              </span>
+            )}
+            {garden.property.annualRainfallInches && (
+              <span className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm font-medium">
+                ~{garden.property.annualRainfallInches}" rain/yr
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-neutral-800 p-6 rounded-xl shadow-lg w-full max-w-md border border-neutral-200 dark:border-neutral-700">
+          <h3 className="font-semibold text-lg mb-4">Lot Dimensions</h3>
+          <div className="grid grid-cols-2 gap-4 mb-4">
+            <div>
+              <label className="block text-sm text-neutral-500 mb-1">Width (feet)</label>
+              <input type="number" value={lotWidth} onChange={(e) => setLotWidth(Number(e.target.value) || 60)}
+                className="w-full px-3 py-2 border rounded-lg text-lg" min="10" max="500" />
+            </div>
+            <div>
+              <label className="block text-sm text-neutral-500 mb-1">Depth (feet)</label>
+              <input type="number" value={lotDepth} onChange={(e) => setLotDepth(Number(e.target.value) || 100)}
+                className="w-full px-3 py-2 border rounded-lg text-lg" min="10" max="500" />
+            </div>
+          </div>
+          <p className="text-center text-neutral-500 mb-4">
+            Total: <strong>{(lotWidth * lotDepth).toLocaleString()}</strong> sq ft
+          </p>
+          <div className="flex gap-3">
+            <button onClick={() => setMode('location')} className="flex-1 px-4 py-2 border rounded-lg hover:bg-neutral-50">← Back</button>
+            <button onClick={handleLotSetupComplete} className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">Start Designing →</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Design mode
+  return (
+    <div className="h-screen flex flex-col bg-neutral-50 dark:bg-neutral-900">
+      {/* Header */}
+      <header className="h-14 px-4 flex items-center justify-between bg-white dark:bg-neutral-800 border-b border-neutral-200 dark:border-neutral-700 shrink-0">
+        <div className="flex items-center gap-3">
+          <button onClick={() => setMode('location')} className="text-2xl hover:scale-110 transition">🌱</button>
+          <div>
+            <h1 className="font-semibold text-neutral-800 dark:text-neutral-200">{garden.name}</h1>
+            <p className="text-xs text-neutral-500">{garden.property.formattedAddress || garden.property.address}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          {garden.property.hardinessZone && (
+            <span className="px-2 py-1 bg-green-100 text-green-700 rounded text-xs font-medium">Zone {garden.property.hardinessZone}</span>
+          )}
+          <span className="text-sm text-neutral-500">{canvasPlants.length} plants · {canvasStructures.length} structures</span>
+          <button onClick={() => setMode('lot-setup')} className="text-sm text-neutral-500 hover:text-neutral-700">Edit Lot</button>
+        </div>
+      </header>
+
+      <div className="flex-1 flex min-h-0">
+        {/* Left sidebar with tabs */}
+        <aside className="w-64 bg-white dark:bg-neutral-800 border-r border-neutral-200 dark:border-neutral-700 flex flex-col shrink-0">
+          {/* Tabs */}
+          <div className="flex border-b border-neutral-200 dark:border-neutral-700">
+            <button
+              onClick={() => setLeftTab('plants')}
+              className={`flex-1 py-2 text-sm font-medium transition ${leftTab === 'plants' ? 'text-green-600 border-b-2 border-green-600' : 'text-neutral-500 hover:text-neutral-700'}`}
+            >🌱 Plants</button>
+            <button
+              onClick={() => setLeftTab('structures')}
+              className={`flex-1 py-2 text-sm font-medium transition ${leftTab === 'structures' ? 'text-green-600 border-b-2 border-green-600' : 'text-neutral-500 hover:text-neutral-700'}`}
+            >🏠 Structures</button>
+          </div>
+          {/* Tab content */}
+          <div className="flex-1 overflow-hidden">
+            {leftTab === 'plants'
+              ? <PlantPalette onPlantSelect={setSelectedPlant} selectedPlantId={selectedPlant?.id} />
+              : <StructurePalette onStructureAdd={handleStructureAdd} />}
+          </div>
+        </aside>
+
+        {/* Main canvas */}
+        <main className="flex-1 relative min-w-0">
+          <GridCanvas
+            lotWidthFt={garden.property.lotWidthFt || lotWidth}
+            lotDepthFt={garden.property.lotDepthFt || lotDepth}
+            plants={canvasPlants}
+            structures={canvasStructures}
+            onPlantPlace={handlePlantPlace}
+            onPlantSelect={(id) => { setSelectedPlantId(id); setSelectedStructureId(null); setRightTab('details'); }}
+            onStructureSelect={(id) => { setSelectedStructureId(id); setSelectedPlantId(null); setRightTab('details'); }}
+            onPlantMove={handlePlantMove}
+            onStructureMove={handleStructureMove}
+            onStructureUpdate={handleStructureUpdate}
+            selectedPlantType={selectedPlant?.id}
+            selectedPlantIcon={selectedPlant?.iconUrl}
+            selectedStructureId={selectedStructureId}
+            selectedPlantId={selectedPlantId}
+          />
+
+          {/* Selected plant indicator */}
+          {selectedPlant && (
+            <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-white/95 dark:bg-neutral-800/95 backdrop-blur px-4 py-2 rounded-lg shadow-lg flex items-center gap-3 border border-green-300">
+              <span className="text-2xl">{selectedPlant.iconUrl}</span>
+              <span className="font-medium">{selectedPlant.commonName}</span>
+              <span className="text-sm text-neutral-500">Click to place</span>
+              <button onClick={() => setSelectedPlant(null)} className="ml-2 text-neutral-400 hover:text-neutral-600">✕</button>
+            </div>
+          )}
+        </main>
+
+        {/* Right sidebar with tabs */}
+        <aside className="w-72 bg-white dark:bg-neutral-800 border-l border-neutral-200 dark:border-neutral-700 flex flex-col shrink-0">
+          {/* Tabs */}
+          <div className="flex border-b border-neutral-200 dark:border-neutral-700">
+            <button
+              onClick={() => setRightTab('details')}
+              className={`flex-1 py-2 text-sm font-medium transition ${rightTab === 'details' ? 'text-green-600 border-b-2 border-green-600' : 'text-neutral-500 hover:text-neutral-700'}`}
+            >Details</button>
+            <button
+              onClick={() => setRightTab('ai')}
+              className={`flex-1 py-2 text-sm font-medium transition ${rightTab === 'ai' ? 'text-green-600 border-b-2 border-green-600' : 'text-neutral-500 hover:text-neutral-700'}`}
+            >🤖 AI Advisor</button>
+          </div>
+
+          {/* Tab content */}
+          <div className="flex-1 overflow-y-auto">
+            {rightTab === 'ai' ? (
+              <AIChat garden={garden} />
+            ) : (
+              <div className="p-4">
+                {selectedCanvasPlant && selectedPlantDetails ? (
+                  <div>
+                    <h3 className="font-semibold mb-3">Plant Details</h3>
+                    <div className="text-center mb-4">
+                      <span className="text-5xl">{selectedPlantDetails.iconUrl}</span>
+                      <p className="font-medium mt-2">{selectedPlantDetails.commonName}</p>
+                      <p className="text-sm text-neutral-500 italic">{selectedPlantDetails.latinName}</p>
+                    </div>
+                    <div className="space-y-2 text-sm">
+                      <div className="flex justify-between"><span className="text-neutral-500">Sun</span><span className="capitalize">{selectedPlantDetails.sunRequirement.replace('-', ' ')}</span></div>
+                      <div className="flex justify-between"><span className="text-neutral-500">Water</span><span className="capitalize">{selectedPlantDetails.waterNeeds}</span></div>
+                      <div className="flex justify-between"><span className="text-neutral-500">Size</span><span>{selectedPlantDetails.matureHeightFt}'H × {selectedPlantDetails.matureWidthFt}'W</span></div>
+                    </div>
+                    <button onClick={() => {
+                      setCanvasPlants(prev => prev.filter(p => p.id !== selectedPlantId));
+                      setSelectedPlantId(null);
+                    }} className="w-full mt-4 py-2 text-red-600 border border-red-200 rounded-lg hover:bg-red-50">Remove</button>
+                  </div>
+                ) : selectedStructure ? (
+                  <div>
+                    <h3 className="font-semibold mb-3">Structure Details</h3>
+                    <div className="text-center mb-4">
+                      <span className="text-5xl">{selectedStructure.type === 'house' ? '🏠' : selectedStructure.type === 'shed' ? '🏚️' : selectedStructure.type === 'greenhouse' ? '🌿' : selectedStructure.type === 'garage' ? '🚗' : selectedStructure.type === 'deck' ? '🪵' : selectedStructure.type === 'pool' ? '🏊' : '🏗️'}</span>
+                    </div>
+
+                    <div className="space-y-3">
+                      {/* Editable label */}
+                      <div>
+                        <label className="block text-xs text-neutral-500 mb-1">Label</label>
+                        <input
+                          type="text"
+                          value={selectedStructure.label || ''}
+                          onChange={(e) => {
+                            setCanvasStructures(prev => prev.map(s =>
+                              s.id === selectedStructureId ? { ...s, label: e.target.value } : s
+                            ));
+                          }}
+                          className="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                        />
+                      </div>
+
+                      {/* Editable dimensions */}
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-xs text-neutral-500 mb-1">Width (ft)</label>
+                          <input
+                            type="number"
+                            value={selectedStructure.width}
+                            onChange={(e) => {
+                              const newWidth = Number(e.target.value) || 10;
+                              setCanvasStructures(prev => prev.map(s =>
+                                s.id === selectedStructureId ? { ...s, width: Math.max(4, Math.min(200, newWidth)) } : s
+                              ));
+                            }}
+                            min="4"
+                            max="200"
+                            className="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs text-neutral-500 mb-1">Height (ft)</label>
+                          <input
+                            type="number"
+                            value={selectedStructure.height}
+                            onChange={(e) => {
+                              const newHeight = Number(e.target.value) || 10;
+                              setCanvasStructures(prev => prev.map(s =>
+                                s.id === selectedStructureId ? { ...s, height: Math.max(4, Math.min(200, newHeight)) } : s
+                              ));
+                            }}
+                            min="4"
+                            max="200"
+                            className="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Computed area */}
+                      <div className="text-center py-2 bg-neutral-50 dark:bg-neutral-700 rounded-lg">
+                        <span className="text-sm text-neutral-500">Area: </span>
+                        <span className="font-medium">{(selectedStructure.width * selectedStructure.height).toLocaleString()} sq ft</span>
+                      </div>
+
+                      {/* Position (editable) */}
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-xs text-neutral-500 mb-1">X Position (ft)</label>
+                          <input
+                            type="number"
+                            value={Math.round(selectedStructure.x)}
+                            onChange={(e) => {
+                              const newX = Number(e.target.value) || 0;
+                              setCanvasStructures(prev => prev.map(s =>
+                                s.id === selectedStructureId ? { ...s, x: Math.max(0, newX) } : s
+                              ));
+                            }}
+                            min="0"
+                            className="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs text-neutral-500 mb-1">Y Position (ft)</label>
+                          <input
+                            type="number"
+                            value={Math.round(selectedStructure.y)}
+                            onChange={(e) => {
+                              const newY = Number(e.target.value) || 0;
+                              setCanvasStructures(prev => prev.map(s =>
+                                s.id === selectedStructureId ? { ...s, y: Math.max(0, newY) } : s
+                              ));
+                            }}
+                            min="0"
+                            className="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="text-xs text-neutral-400 text-center">
+                        Type: {selectedStructure.type}
+                      </div>
+                    </div>
+
+                    <button onClick={() => {
+                      setCanvasStructures(prev => prev.filter(s => s.id !== selectedStructureId));
+                      setSelectedStructureId(null);
+                    }} className="w-full mt-4 py-2 text-red-600 border border-red-200 rounded-lg hover:bg-red-50">Remove Structure</button>
+                  </div>
+                ) : (
+                  <div className="text-center text-neutral-500 py-8">
+                    <p>Select a plant or structure</p>
+                    <p className="text-sm mt-1">to view details</p>
+                  </div>
+                )}
+
+                {/* Property summary */}
+                <div className="mt-6 pt-4 border-t border-neutral-200 dark:border-neutral-700">
+                  <h4 className="font-semibold text-sm mb-2">Property</h4>
+                  <div className="space-y-1 text-sm">
+                    <div className="flex justify-between"><span className="text-neutral-500">Lot</span><span>{garden.property.lotWidthFt}' × {garden.property.lotDepthFt}'</span></div>
+                    <div className="flex justify-between"><span className="text-neutral-500">Area</span><span>{garden.property.lotAreaSqFt?.toLocaleString()} sq ft</span></div>
+                    {garden.property.soilType && (<div className="flex justify-between"><span className="text-neutral-500">Soil</span><span className="capitalize">{garden.property.soilType}</span></div>)}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }
