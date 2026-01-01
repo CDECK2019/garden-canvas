@@ -3,7 +3,7 @@
 import { useState } from 'react';
 
 interface Structure {
-    type: 'house' | 'shed' | 'greenhouse' | 'garage' | 'deck' | 'patio' | 'pool';
+    type: 'house' | 'shed' | 'greenhouse' | 'garage' | 'deck' | 'patio' | 'pool' | 'fence';
     label: string;
     icon: string;
     defaultWidth: number;
@@ -18,6 +18,7 @@ const STRUCTURES: Structure[] = [
     { type: 'deck', label: 'Deck', icon: '🪵', defaultWidth: 16, defaultHeight: 12 },
     { type: 'patio', label: 'Patio', icon: '⬜', defaultWidth: 14, defaultHeight: 14 },
     { type: 'pool', label: 'Pool', icon: '🏊', defaultWidth: 15, defaultHeight: 30 },
+    { type: 'fence', label: 'Fence', icon: '🧱', defaultWidth: 30, defaultHeight: 1 },
 ];
 
 interface StructurePaletteProps {
@@ -71,7 +72,7 @@ export default function StructurePalette({ onStructureAdd }: StructurePalettePro
                             onClick={() => handleStructureSelect(struct)}
                             className={`p-3 rounded-lg border-2 text-center transition-all hover:scale-105
                 ${selectedType?.type === struct.type
-                                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
+                                    ? 'border-blue-500 bg-[var(--color-accent-100)] dark:bg-[var(--color-accent-900)]'
                                     : 'border-[var(--border)] hover:border-[var(--color-primary-300)]'}`}
                         >
                             <div className="text-2xl mb-1">{struct.icon}</div>

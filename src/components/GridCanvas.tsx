@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState, useCallback, useEffect } from 'react';
+import { useTheme } from './ThemeProvider';
 
 interface CanvasPlant {
     id: string;
@@ -12,7 +13,7 @@ interface CanvasPlant {
 
 interface CanvasStructure {
     id: string;
-    type: 'house' | 'shed' | 'greenhouse' | 'garage' | 'deck' | 'patio' | 'pool';
+    type: 'house' | 'shed' | 'greenhouse' | 'garage' | 'deck' | 'patio' | 'pool' | 'fence';
     x: number;
     y: number;
     width: number;
@@ -31,6 +32,9 @@ interface GridCanvasProps {
     onPlantMove?: (plantId: string, position: { x: number; y: number }) => void;
     onStructureMove?: (structureId: string, position: { x: number; y: number }) => void;
     onStructureUpdate?: (structureId: string, updates: { x: number; y: number; width: number; height: number }) => void;
+    onLotResize?: (dimensions: { width: number; depth: number }) => void;
+    compassDirection?: number; // Degrees (0 = N at top, 90 = E at top, etc.)
+    onCompassChange?: (degrees: number) => void;
     selectedPlantType?: string | null;
     selectedPlantIcon?: string;
     selectedStructureId?: string | null;
@@ -56,6 +60,7 @@ const STRUCTURE_STYLES: Record<string, { fill: string; stroke: string; label: st
     deck: { fill: '#fcd34d', stroke: '#f59e0b', label: '🪵 Deck' },
     patio: { fill: '#cbd5e1', stroke: '#94a3b8', label: '⬜ Patio' },
     pool: { fill: '#7dd3fc', stroke: '#0ea5e9', label: '🏊 Pool' },
+    fence: { fill: '#8b5a2b', stroke: '#5c3d1e', label: '🧱 Fence' },
 };
 
 const GRID_SPACING_FT = 5;
@@ -93,6 +98,9 @@ export default function GridCanvas({
     onPlantMove,
     onStructureMove,
     onStructureUpdate,
+    onLotResize,
+    compassDirection,
+    onCompassChange,
     selectedPlantType,
     selectedPlantIcon,
     selectedStructureId,
@@ -105,6 +113,12 @@ export default function GridCanvas({
     const [dragPosition, setDragPosition] = useState<{ x: number; y: number } | null>(null);
     const [resizeState, setResizeState] = useState<ResizeState | null>(null);
     const [resizePreview, setResizePreview] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
+    const { theme } = useTheme();
+
+    // Theme-aware colors for the grass pattern
+    const grassColors = theme === 'dark'
+        ? { base: '#1a3a1a', accent: '#2d5a2d', stroke: '#4ade80' }
+        : { base: '#dcfce7', accent: '#bbf7d0', stroke: '#22c55e' };
 
     // Calculate scale (pixels per foot)
     const scale = Math.min(
@@ -378,14 +392,14 @@ export default function GridCanvas({
                 {/* Lot background - grass texture */}
                 <defs>
                     <pattern id="grass" patternUnits="userSpaceOnUse" width="20" height="20">
-                        <rect width="20" height="20" fill="#dcfce7" />
-                        <circle cx="5" cy="5" r="1" fill="#bbf7d0" />
-                        <circle cx="15" cy="15" r="1" fill="#bbf7d0" />
+                        <rect width="20" height="20" fill={grassColors.base} />
+                        <circle cx="5" cy="5" r="1" fill={grassColors.accent} />
+                        <circle cx="15" cy="15" r="1" fill={grassColors.accent} />
                     </pattern>
                 </defs>
 
                 <rect x={offsetX} y={offsetY} width={canvasWidthPx} height={canvasHeightPx}
-                    fill="url(#grass)" stroke="#22c55e" strokeWidth="2" rx="4" />
+                    fill="url(#grass)" stroke={grassColors.stroke} strokeWidth="2" rx="4" />
 
                 {/* Grid */}
                 {gridLines}
@@ -499,6 +513,110 @@ export default function GridCanvas({
                 {/* Lot boundary */}
                 <rect x={offsetX} y={offsetY} width={canvasWidthPx} height={canvasHeightPx}
                     fill="none" stroke="#15803d" strokeWidth="3" rx="4" />
+
+                {/* Lot resize handles - only show if onLotResize is provided */}
+                {onLotResize && (
+                    <>
+                        {/* Right edge handle */}
+                        <rect
+                            x={offsetX + canvasWidthPx - 4}
+                            y={offsetY + canvasHeightPx / 2 - 12}
+                            width="8"
+                            height="24"
+                            rx="2"
+                            fill="#15803d"
+                            className="cursor-ew-resize"
+                            style={{ cursor: 'ew-resize' }}
+                            onMouseDown={(e) => {
+                                e.stopPropagation();
+                                const startX = e.clientX;
+                                const startWidth = lotWidthFt;
+
+                                const handleMouseMove = (moveE: MouseEvent) => {
+                                    const deltaX = moveE.clientX - startX;
+                                    const deltaFt = Math.round(deltaX / scale);
+                                    const newWidth = Math.max(20, Math.min(500, startWidth + deltaFt));
+                                    onLotResize({ width: newWidth, depth: lotDepthFt });
+                                };
+
+                                const handleMouseUp = () => {
+                                    document.removeEventListener('mousemove', handleMouseMove);
+                                    document.removeEventListener('mouseup', handleMouseUp);
+                                };
+
+                                document.addEventListener('mousemove', handleMouseMove);
+                                document.addEventListener('mouseup', handleMouseUp);
+                            }}
+                        />
+                        {/* Bottom edge handle */}
+                        <rect
+                            x={offsetX + canvasWidthPx / 2 - 12}
+                            y={offsetY + canvasHeightPx - 4}
+                            width="24"
+                            height="8"
+                            rx="2"
+                            fill="#15803d"
+                            className="cursor-ns-resize"
+                            style={{ cursor: 'ns-resize' }}
+                            onMouseDown={(e) => {
+                                e.stopPropagation();
+                                const startY = e.clientY;
+                                const startDepth = lotDepthFt;
+
+                                const handleMouseMove = (moveE: MouseEvent) => {
+                                    const deltaY = moveE.clientY - startY;
+                                    const deltaFt = Math.round(deltaY / scale);
+                                    const newDepth = Math.max(20, Math.min(500, startDepth + deltaFt));
+                                    onLotResize({ width: lotWidthFt, depth: newDepth });
+                                };
+
+                                const handleMouseUp = () => {
+                                    document.removeEventListener('mousemove', handleMouseMove);
+                                    document.removeEventListener('mouseup', handleMouseUp);
+                                };
+
+                                document.addEventListener('mousemove', handleMouseMove);
+                                document.addEventListener('mouseup', handleMouseUp);
+                            }}
+                        />
+                        {/* Corner handle (SE) */}
+                        <rect
+                            x={offsetX + canvasWidthPx - 6}
+                            y={offsetY + canvasHeightPx - 6}
+                            width="12"
+                            height="12"
+                            rx="2"
+                            fill="#15803d"
+                            className="cursor-nwse-resize"
+                            style={{ cursor: 'nwse-resize' }}
+                            onMouseDown={(e) => {
+                                e.stopPropagation();
+                                const startX = e.clientX;
+                                const startY = e.clientY;
+                                const startWidth = lotWidthFt;
+                                const startDepth = lotDepthFt;
+
+                                const handleMouseMove = (moveE: MouseEvent) => {
+                                    const deltaX = moveE.clientX - startX;
+                                    const deltaY = moveE.clientY - startY;
+                                    const deltaWidthFt = Math.round(deltaX / scale);
+                                    const deltaDepthFt = Math.round(deltaY / scale);
+                                    const newWidth = Math.max(20, Math.min(500, startWidth + deltaWidthFt));
+                                    const newDepth = Math.max(20, Math.min(500, startDepth + deltaDepthFt));
+                                    onLotResize({ width: newWidth, depth: newDepth });
+                                };
+
+                                const handleMouseUp = () => {
+                                    document.removeEventListener('mousemove', handleMouseMove);
+                                    document.removeEventListener('mouseup', handleMouseUp);
+                                };
+
+                                document.addEventListener('mousemove', handleMouseMove);
+                                document.addEventListener('mouseup', handleMouseUp);
+                            }}
+                        />
+                    </>
+                )}
             </svg>
 
             {/* Plants layer (HTML for better interaction) */}
@@ -563,13 +681,29 @@ export default function GridCanvas({
                 </div>
             </div>
 
-            {/* Compass */}
-            <div className="absolute top-4 right-4 bg-white/90 dark:bg-neutral-800/90 backdrop-blur w-10 h-10 rounded-full shadow flex items-center justify-center">
-                <span className="text-xs font-bold text-green-700">N</span>
+            {/* Compass - Click to rotate */}
+            <div
+                className="absolute top-4 right-4 bg-white/90 dark:bg-neutral-800/90 backdrop-blur w-12 h-12 rounded-full shadow flex items-center justify-center cursor-pointer hover:shadow-lg transition-shadow group"
+                onClick={() => {
+                    const newDirection = ((compassDirection || 0) + 45) % 360;
+                    onCompassChange?.(newDirection);
+                }}
+                title="Click to rotate (or drag to set direction)"
+            >
+                <div
+                    className="flex flex-col items-center justify-center"
+                    style={{ transform: `rotate(${compassDirection || 0}deg)` }}
+                >
+                    <span className="text-[10px] font-bold text-[var(--color-primary-700)] dark:text-[var(--color-primary-400)] -mb-0.5">N</span>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" className="text-[var(--color-primary-600)]">
+                        <path d="M12 2 L8 10 L12 8 L16 10 Z" />
+                    </svg>
+                </div>
+                <div className="absolute inset-0 rounded-full border-2 border-transparent group-hover:border-[var(--color-primary-400)] transition-colors" />
             </div>
 
             {/* Instructions hint */}
-            <div className="absolute bottom-4 right-4 bg-white/90 dark:bg-neutral-800/90 backdrop-blur px-3 py-2 rounded-lg shadow text-xs text-neutral-500">
+            <div className="absolute bottom-4 right-4 bg-white/90 dark:bg-neutral-800/90 backdrop-blur px-3 py-2 rounded-lg shadow text-xs text-[var(--foreground-muted)]">
                 <p>🖱️ Drag to move items</p>
                 <p>➕ Click to place plants</p>
             </div>

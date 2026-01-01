@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Configure Tailwind dark mode to use class-based toggling */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* Fonts are loaded via Next.js in layout.tsx */
 
 /* ==========================================
@@ -100,20 +103,18 @@
   --font-family-display: 'Outfit', system-ui, -apple-system, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0c0a09;
-    --background-secondary: #1c1917;
-    --foreground: #fafaf9;
-    --foreground-muted: #a8a29e;
-    --border: #292524;
-    --border-focus: #4ade80;
+html.dark {
+  --background: #0c0a09;
+  --background-secondary: #1c1917;
+  --foreground: #fafaf9;
+  --foreground-muted: #a8a29e;
+  --border: #292524;
+  --border-focus: #4ade80;
 
-    --glass-bg: rgba(28, 25, 23, 0.8);
-    --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-bg: rgba(28, 25, 23, 0.8);
+  --glass-border: rgba(255, 255, 255, 0.1);
 
-    --shadow-glow: 0 0 30px rgba(74, 222, 128, 0.2);
-  }
+  --shadow-glow: 0 0 30px rgba(74, 222, 128, 0.2);
 }
 
 @theme inline {
@@ -230,6 +231,10 @@ h6 {
   border-color: var(--color-primary-300);
 }
 
+.dark .btn-secondary:hover {
+  background: var(--color-neutral-800);
+}
+
 .btn-ghost {
   background: transparent;
   color: var(--foreground-muted);
@@ -238,6 +243,10 @@ h6 {
 .btn-ghost:hover {
   background: var(--color-neutral-100);
   color: var(--foreground);
+}
+
+.dark .btn-ghost:hover {
+  background: var(--color-neutral-800);
 }
 
 .input {
@@ -317,6 +326,10 @@ h6 {
 
 .maplibregl-ctrl-group button:hover {
   background: var(--color-neutral-100) !important;
+}
+
+.dark .maplibregl-ctrl-group button:hover {
+  background: var(--color-neutral-700) !important;
 }
 
 /* ==========================================
@@ -465,6 +478,10 @@ h6 {
   background: var(--color-primary-50);
   border-color: var(--color-primary-300);
   box-shadow: var(--shadow-md);
+}
+
+.dark .plant-item:hover {
+  background: var(--color-primary-900);
 }
 
 .plant-item:active {

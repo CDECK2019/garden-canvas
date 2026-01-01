@@ -7,6 +7,7 @@ import PlantPalette, { PLANTS } from '@/components/PlantPalette';
 import StructurePalette from '@/components/StructurePalette';
 import AIChat from '@/components/AIChat';
 import GridCanvas, { type CanvasPlant, type CanvasStructure } from '@/components/GridCanvas';
+import ThemeToggle from '@/components/ThemeToggle';
 import { useGardenState } from '@/hooks/useGardenState';
 import type { PropertyData, Plant } from '@/types/garden';
 
@@ -44,6 +45,9 @@ export default function Home() {
   // Lot dimensions
   const [lotWidth, setLotWidth] = useState<number>(garden.property.lotWidthFt || 60);
   const [lotDepth, setLotDepth] = useState<number>(garden.property.lotDepthFt || 100);
+
+  // Compass direction (0 = N at top, 90 = E at top, etc.)
+  const [compassDirection, setCompassDirection] = useState<number>(0);
 
   // Fetch environment data
   const fetchEnvironmentData = useCallback(async (coords: { lat: number; lng: number }) => {
@@ -146,7 +150,10 @@ export default function Home() {
   // Location input mode
   if (mode === 'location') {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-8 bg-gradient-to-b from-green-50 to-white dark:from-neutral-950 dark:to-neutral-900">
+      <div className="min-h-screen flex flex-col items-center justify-center p-8 bg-gradient-to-b from-green-50 to-white dark:from-neutral-950 dark:to-neutral-900 relative">
+        <div className="absolute top-4 right-4">
+          <ThemeToggle />
+        </div>
         <div className="mb-8 text-center animate-fade-in">
           <div className="text-6xl mb-4">🌱</div>
           <h1 className="text-4xl font-bold text-green-800 dark:text-green-400 mb-2">GardenCanvas</h1>
@@ -163,10 +170,10 @@ export default function Home() {
             { icon: '📐', title: 'Custom Lot Layout', desc: 'Design to scale' },
             { icon: '🤖', title: 'AI Advisor', desc: 'Personalized tips' },
           ].map(f => (
-            <div key={f.title} className="bg-white dark:bg-neutral-800 p-6 rounded-xl shadow-sm border border-neutral-200 dark:border-neutral-700 text-center">
+            <div key={f.title} className="bg-[var(--background-secondary)] p-6 rounded-xl shadow-sm border border-[var(--border)] text-center">
               <div className="text-3xl mb-2">{f.icon}</div>
               <h3 className="font-semibold mb-1">{f.title}</h3>
-              <p className="text-sm text-neutral-500">{f.desc}</p>
+              <p className="text-sm text-[var(--foreground-muted)]">{f.desc}</p>
             </div>
           ))}
         </div>
@@ -177,44 +184,47 @@ export default function Home() {
   // Lot setup mode
   if (mode === 'lot-setup') {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-8 bg-gradient-to-b from-green-50 to-white dark:from-neutral-950 dark:to-neutral-900">
+      <div className="min-h-screen flex flex-col items-center justify-center p-8 bg-gradient-to-b from-green-50 to-white dark:from-neutral-950 dark:to-neutral-900 relative">
+        <div className="absolute top-4 right-4">
+          <ThemeToggle />
+        </div>
         <div className="mb-6 text-center">
           <h2 className="text-2xl font-bold text-neutral-800 dark:text-neutral-200">Set Up Your Lot</h2>
           <p className="text-neutral-500 mt-1">{garden.property.formattedAddress || garden.property.address}</p>
           <div className="flex justify-center gap-2 mt-3">
             {garden.property.hardinessZone && (
-              <span className="px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm font-medium">
+              <span className="px-3 py-1 bg-[var(--color-primary-100)] dark:bg-[var(--color-primary-900)] text-[var(--color-primary-700)] dark:text-[var(--color-primary-300)] rounded-full text-sm font-medium">
                 Zone {garden.property.hardinessZone}
               </span>
             )}
             {garden.property.annualRainfallInches && (
-              <span className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm font-medium">
+              <span className="px-3 py-1 bg-[var(--color-accent-100)] dark:bg-[var(--color-accent-900)] text-[var(--color-accent-700)] dark:text-[var(--color-accent-300)] rounded-full text-sm font-medium">
                 ~{garden.property.annualRainfallInches}" rain/yr
               </span>
             )}
           </div>
         </div>
 
-        <div className="bg-white dark:bg-neutral-800 p-6 rounded-xl shadow-lg w-full max-w-md border border-neutral-200 dark:border-neutral-700">
+        <div className="bg-[var(--background-secondary)] p-6 rounded-xl shadow-lg w-full max-w-md border border-[var(--border)]">
           <h3 className="font-semibold text-lg mb-4">Lot Dimensions</h3>
           <div className="grid grid-cols-2 gap-4 mb-4">
             <div>
-              <label className="block text-sm text-neutral-500 mb-1">Width (feet)</label>
+              <label className="block text-sm text-[var(--foreground-muted)] mb-1">Width (feet)</label>
               <input type="number" value={lotWidth} onChange={(e) => setLotWidth(Number(e.target.value) || 60)}
-                className="w-full px-3 py-2 border rounded-lg text-lg" min="10" max="500" />
+                className="input text-lg" min="10" max="500" />
             </div>
             <div>
-              <label className="block text-sm text-neutral-500 mb-1">Depth (feet)</label>
+              <label className="block text-sm text-[var(--foreground-muted)] mb-1">Depth (feet)</label>
               <input type="number" value={lotDepth} onChange={(e) => setLotDepth(Number(e.target.value) || 100)}
-                className="w-full px-3 py-2 border rounded-lg text-lg" min="10" max="500" />
+                className="input text-lg" min="10" max="500" />
             </div>
           </div>
-          <p className="text-center text-neutral-500 mb-4">
+          <p className="text-center text-[var(--foreground-muted)] mb-4">
             Total: <strong>{(lotWidth * lotDepth).toLocaleString()}</strong> sq ft
           </p>
           <div className="flex gap-3">
-            <button onClick={() => setMode('location')} className="flex-1 px-4 py-2 border rounded-lg hover:bg-neutral-50">← Back</button>
-            <button onClick={handleLotSetupComplete} className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">Start Designing →</button>
+            <button onClick={() => setMode('location')} className="btn btn-secondary flex-1">← Back</button>
+            <button onClick={handleLotSetupComplete} className="btn btn-primary flex-1">Start Designing →</button>
           </div>
         </div>
       </div>
@@ -235,10 +245,13 @@ export default function Home() {
         </div>
         <div className="flex items-center gap-3">
           {garden.property.hardinessZone && (
-            <span className="px-2 py-1 bg-green-100 text-green-700 rounded text-xs font-medium">Zone {garden.property.hardinessZone}</span>
+            <span className="px-2 py-1 bg-[var(--color-primary-100)] dark:bg-[var(--color-primary-900)] text-[var(--color-primary-700)] dark:text-[var(--color-primary-300)] rounded text-xs font-medium">Zone {garden.property.hardinessZone}</span>
           )}
-          <span className="text-sm text-neutral-500">{canvasPlants.length} plants · {canvasStructures.length} structures</span>
-          <button onClick={() => setMode('lot-setup')} className="text-sm text-neutral-500 hover:text-neutral-700">Edit Lot</button>
+          <span className="text-sm text-[var(--foreground-muted)]">{canvasPlants.length} plants · {canvasStructures.length} structures</span>
+          <button onClick={() => setMode('lot-setup')} className="text-sm text-[var(--foreground-muted)] hover:text-[var(--foreground)]">Edit Lot</button>
+          <div className="ml-2 pl-2 border-l border-neutral-200 dark:border-neutral-700">
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 
@@ -267,8 +280,8 @@ export default function Home() {
         {/* Main canvas */}
         <main className="flex-1 relative min-w-0">
           <GridCanvas
-            lotWidthFt={garden.property.lotWidthFt || lotWidth}
-            lotDepthFt={garden.property.lotDepthFt || lotDepth}
+            lotWidthFt={lotWidth}
+            lotDepthFt={lotDepth}
             plants={canvasPlants}
             structures={canvasStructures}
             onPlantPlace={handlePlantPlace}
@@ -277,6 +290,12 @@ export default function Home() {
             onPlantMove={handlePlantMove}
             onStructureMove={handleStructureMove}
             onStructureUpdate={handleStructureUpdate}
+            onLotResize={({ width, depth }) => {
+              setLotWidth(width);
+              setLotDepth(depth);
+            }}
+            compassDirection={compassDirection}
+            onCompassChange={setCompassDirection}
             selectedPlantType={selectedPlant?.id}
             selectedPlantIcon={selectedPlant?.iconUrl}
             selectedStructureId={selectedStructureId}
@@ -330,7 +349,7 @@ export default function Home() {
                     <button onClick={() => {
                       setCanvasPlants(prev => prev.filter(p => p.id !== selectedPlantId));
                       setSelectedPlantId(null);
-                    }} className="w-full mt-4 py-2 text-red-600 border border-red-200 rounded-lg hover:bg-red-50">Remove</button>
+                    }} className="w-full mt-4 py-2 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/30">Remove</button>
                   </div>
                 ) : selectedStructure ? (
                   <div>
@@ -351,7 +370,7 @@ export default function Home() {
                               s.id === selectedStructureId ? { ...s, label: e.target.value } : s
                             ));
                           }}
-                          className="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                          className="input text-sm"
                         />
                       </div>
 
@@ -370,11 +389,11 @@ export default function Home() {
                             }}
                             min="4"
                             max="200"
-                            className="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                            className="input text-sm"
                           />
                         </div>
                         <div>
-                          <label className="block text-xs text-neutral-500 mb-1">Height (ft)</label>
+                          <label className="block text-xs text-[var(--foreground-muted)] mb-1">Height (ft)</label>
                           <input
                             type="number"
                             value={selectedStructure.height}
@@ -386,21 +405,21 @@ export default function Home() {
                             }}
                             min="4"
                             max="200"
-                            className="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                            className="input text-sm"
                           />
                         </div>
                       </div>
 
                       {/* Computed area */}
-                      <div className="text-center py-2 bg-neutral-50 dark:bg-neutral-700 rounded-lg">
-                        <span className="text-sm text-neutral-500">Area: </span>
+                      <div className="text-center py-2 bg-[var(--color-neutral-100)] dark:bg-[var(--color-neutral-800)] rounded-lg">
+                        <span className="text-sm text-[var(--foreground-muted)]">Area: </span>
                         <span className="font-medium">{(selectedStructure.width * selectedStructure.height).toLocaleString()} sq ft</span>
                       </div>
 
                       {/* Position (editable) */}
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <label className="block text-xs text-neutral-500 mb-1">X Position (ft)</label>
+                          <label className="block text-xs text-[var(--foreground-muted)] mb-1">X Position (ft)</label>
                           <input
                             type="number"
                             value={Math.round(selectedStructure.x)}
@@ -411,11 +430,11 @@ export default function Home() {
                               ));
                             }}
                             min="0"
-                            className="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                            className="input text-sm"
                           />
                         </div>
                         <div>
-                          <label className="block text-xs text-neutral-500 mb-1">Y Position (ft)</label>
+                          <label className="block text-xs text-[var(--foreground-muted)] mb-1">Y Position (ft)</label>
                           <input
                             type="number"
                             value={Math.round(selectedStructure.y)}
@@ -426,12 +445,12 @@ export default function Home() {
                               ));
                             }}
                             min="0"
-                            className="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                            className="input text-sm"
                           />
                         </div>
                       </div>
 
-                      <div className="text-xs text-neutral-400 text-center">
+                      <div className="text-xs text-[var(--foreground-muted)] text-center">
                         Type: {selectedStructure.type}
                       </div>
                     </div>
@@ -439,22 +458,22 @@ export default function Home() {
                     <button onClick={() => {
                       setCanvasStructures(prev => prev.filter(s => s.id !== selectedStructureId));
                       setSelectedStructureId(null);
-                    }} className="w-full mt-4 py-2 text-red-600 border border-red-200 rounded-lg hover:bg-red-50">Remove Structure</button>
+                    }} className="w-full mt-4 py-2 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/30">Remove Structure</button>
                   </div>
                 ) : (
-                  <div className="text-center text-neutral-500 py-8">
+                  <div className="text-center text-[var(--foreground-muted)] py-8">
                     <p>Select a plant or structure</p>
                     <p className="text-sm mt-1">to view details</p>
                   </div>
                 )}
 
                 {/* Property summary */}
-                <div className="mt-6 pt-4 border-t border-neutral-200 dark:border-neutral-700">
+                <div className="mt-6 pt-4 border-t border-[var(--border)]">
                   <h4 className="font-semibold text-sm mb-2">Property</h4>
                   <div className="space-y-1 text-sm">
-                    <div className="flex justify-between"><span className="text-neutral-500">Lot</span><span>{garden.property.lotWidthFt}' × {garden.property.lotDepthFt}'</span></div>
-                    <div className="flex justify-between"><span className="text-neutral-500">Area</span><span>{garden.property.lotAreaSqFt?.toLocaleString()} sq ft</span></div>
-                    {garden.property.soilType && (<div className="flex justify-between"><span className="text-neutral-500">Soil</span><span className="capitalize">{garden.property.soilType}</span></div>)}
+                    <div className="flex justify-between"><span className="text-[var(--foreground-muted)]">Lot</span><span>{garden.property.lotWidthFt}' × {garden.property.lotDepthFt}'</span></div>
+                    <div className="flex justify-between"><span className="text-[var(--foreground-muted)]">Area</span><span>{garden.property.lotAreaSqFt?.toLocaleString()} sq ft</span></div>
+                    {garden.property.soilType && (<div className="flex justify-between"><span className="text-[var(--foreground-muted)]">Soil</span><span className="capitalize">{garden.property.soilType}</span></div>)}
                   </div>
                 </div>
               </div>

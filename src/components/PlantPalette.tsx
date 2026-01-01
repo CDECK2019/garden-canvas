@@ -10,35 +10,40 @@ interface PlantPaletteProps {
 
 // Initial plant database - will be expanded
 const PLANTS: Plant[] = [
-    // Trees
+    // Trees - Generic first, then specific varieties
+    { id: 'generic-tree', commonName: 'Tree (Other)', latinName: 'Arbor', category: 'tree', iconUrl: '🌳', hardinessZones: ['3a', '3b', '4a', '4b', '5a', '5b', '6a', '6b', '7a', '7b', '8a', '8b', '9a'], sunRequirement: 'full-sun', waterNeeds: 'medium', soilPreference: ['loamy'], matureHeightFt: 30, matureWidthFt: 20 },
     { id: 'oak', commonName: 'Oak Tree', latinName: 'Quercus', category: 'tree', iconUrl: '🌳', hardinessZones: ['4a', '4b', '5a', '5b', '6a', '6b', '7a', '7b', '8a', '8b'], sunRequirement: 'full-sun', waterNeeds: 'medium', soilPreference: ['loamy', 'clay'], matureHeightFt: 60, matureWidthFt: 40 },
     { id: 'maple', commonName: 'Maple Tree', latinName: 'Acer', category: 'tree', iconUrl: '🍁', hardinessZones: ['3a', '3b', '4a', '4b', '5a', '5b', '6a', '6b', '7a', '7b', '8a', '8b'], sunRequirement: 'full-sun', waterNeeds: 'medium', soilPreference: ['loamy', 'sandy'], matureHeightFt: 50, matureWidthFt: 35 },
     { id: 'pine', commonName: 'Pine Tree', latinName: 'Pinus', category: 'tree', iconUrl: '🌲', hardinessZones: ['2a', '2b', '3a', '3b', '4a', '4b', '5a', '5b', '6a', '6b', '7a', '7b'], sunRequirement: 'full-sun', waterNeeds: 'low', soilPreference: ['sandy', 'loamy'], matureHeightFt: 60, matureWidthFt: 25 },
     { id: 'cherry', commonName: 'Cherry Tree', latinName: 'Prunus', category: 'tree', iconUrl: '🌸', hardinessZones: ['5a', '5b', '6a', '6b', '7a', '7b', '8a', '8b'], sunRequirement: 'full-sun', waterNeeds: 'medium', soilPreference: ['loamy'], matureHeightFt: 25, matureWidthFt: 25 },
     { id: 'apple', commonName: 'Apple Tree', latinName: 'Malus domestica', category: 'tree', iconUrl: '🍎', hardinessZones: ['4a', '4b', '5a', '5b', '6a', '6b', '7a', '7b', '8a'], sunRequirement: 'full-sun', waterNeeds: 'medium', soilPreference: ['loamy'], matureHeightFt: 20, matureWidthFt: 20 },
 
-    // Shrubs
+    // Shrubs - Generic first
+    { id: 'generic-shrub', commonName: 'Shrub (Other)', latinName: 'Frutex', category: 'shrub', iconUrl: '🌿', hardinessZones: ['4a', '4b', '5a', '5b', '6a', '6b', '7a', '7b', '8a', '8b', '9a'], sunRequirement: 'partial-sun', waterNeeds: 'medium', soilPreference: ['loamy'], matureHeightFt: 4, matureWidthFt: 4 },
     { id: 'hydrangea', commonName: 'Hydrangea', latinName: 'Hydrangea macrophylla', category: 'shrub', iconUrl: '💠', hardinessZones: ['5a', '5b', '6a', '6b', '7a', '7b', '8a', '8b', '9a'], sunRequirement: 'partial-sun', waterNeeds: 'high', soilPreference: ['loamy'], matureHeightFt: 6, matureWidthFt: 6 },
     { id: 'boxwood', commonName: 'Boxwood', latinName: 'Buxus', category: 'shrub', iconUrl: '🌿', hardinessZones: ['5a', '5b', '6a', '6b', '7a', '7b', '8a', '8b'], sunRequirement: 'partial-sun', waterNeeds: 'medium', soilPreference: ['loamy', 'sandy'], matureHeightFt: 8, matureWidthFt: 8 },
     { id: 'azalea', commonName: 'Azalea', latinName: 'Rhododendron', category: 'shrub', iconUrl: '🌺', hardinessZones: ['5a', '5b', '6a', '6b', '7a', '7b', '8a', '8b', '9a'], sunRequirement: 'partial-shade', waterNeeds: 'medium', soilPreference: ['loamy', 'sandy'], matureHeightFt: 6, matureWidthFt: 6 },
-    { id: 'lavender', commonName: 'Lavender', latinName: 'Lavandula', category: 'shrub', iconUrl: '💜', hardinessZones: ['5a', '5b', '6a', '6b', '7a', '7b', '8a', '8b', '9a'], sunRequirement: 'full-sun', waterNeeds: 'low', soilPreference: ['sandy', 'loamy'], matureHeightFt: 3, matureWidthFt: 3 },
+    { id: 'lavender', commonName: 'Lavender', latinName: 'Lavandula', category: 'shrub', iconUrl: '🪻', hardinessZones: ['5a', '5b', '6a', '6b', '7a', '7b', '8a', '8b', '9a'], sunRequirement: 'full-sun', waterNeeds: 'low', soilPreference: ['sandy', 'loamy'], matureHeightFt: 3, matureWidthFt: 3 },
     { id: 'rose', commonName: 'Rose Bush', latinName: 'Rosa', category: 'shrub', iconUrl: '🌹', hardinessZones: ['4a', '4b', '5a', '5b', '6a', '6b', '7a', '7b', '8a', '8b', '9a'], sunRequirement: 'full-sun', waterNeeds: 'medium', soilPreference: ['loamy'], matureHeightFt: 5, matureWidthFt: 4 },
 
-    // Flowers
+    // Flowers - Generic first
+    { id: 'generic-flower', commonName: 'Flower (Other)', latinName: 'Flos', category: 'flower', iconUrl: '🌸', hardinessZones: ['4a', '4b', '5a', '5b', '6a', '6b', '7a', '7b', '8a', '8b'], sunRequirement: 'full-sun', waterNeeds: 'medium', soilPreference: ['loamy'], matureHeightFt: 2, matureWidthFt: 1 },
     { id: 'tulip', commonName: 'Tulip', latinName: 'Tulipa', category: 'flower', iconUrl: '🌷', hardinessZones: ['3a', '3b', '4a', '4b', '5a', '5b', '6a', '6b', '7a', '7b'], sunRequirement: 'full-sun', waterNeeds: 'medium', soilPreference: ['loamy', 'sandy'], matureHeightFt: 1.5, matureWidthFt: 0.5 },
     { id: 'sunflower', commonName: 'Sunflower', latinName: 'Helianthus', category: 'flower', iconUrl: '🌻', hardinessZones: ['4a', '4b', '5a', '5b', '6a', '6b', '7a', '7b', '8a', '8b', '9a'], sunRequirement: 'full-sun', waterNeeds: 'medium', soilPreference: ['loamy'], matureHeightFt: 8, matureWidthFt: 2 },
     { id: 'daisy', commonName: 'Daisy', latinName: 'Bellis perennis', category: 'flower', iconUrl: '🌼', hardinessZones: ['4a', '4b', '5a', '5b', '6a', '6b', '7a', '7b', '8a'], sunRequirement: 'full-sun', waterNeeds: 'medium', soilPreference: ['loamy'], matureHeightFt: 1, matureWidthFt: 1 },
     { id: 'petunia', commonName: 'Petunia', latinName: 'Petunia', category: 'flower', iconUrl: '🪻', hardinessZones: ['9a', '9b', '10a', '10b', '11a'], sunRequirement: 'full-sun', waterNeeds: 'medium', soilPreference: ['loamy', 'sandy'], matureHeightFt: 1, matureWidthFt: 2 },
     { id: 'hibiscus', commonName: 'Hibiscus', latinName: 'Hibiscus', category: 'flower', iconUrl: '🌺', hardinessZones: ['9a', '9b', '10a', '10b', '11a'], sunRequirement: 'full-sun', waterNeeds: 'high', soilPreference: ['loamy'], matureHeightFt: 8, matureWidthFt: 6 },
 
-    // Vegetables
+    // Vegetables - Generic first
+    { id: 'generic-vegetable', commonName: 'Vegetable (Other)', latinName: 'Olus', category: 'vegetable', iconUrl: '🥬', hardinessZones: ['4a', '4b', '5a', '5b', '6a', '6b', '7a', '7b', '8a', '8b', '9a'], sunRequirement: 'full-sun', waterNeeds: 'medium', soilPreference: ['loamy'], matureHeightFt: 2, matureWidthFt: 2 },
     { id: 'tomato', commonName: 'Tomato', latinName: 'Solanum lycopersicum', category: 'vegetable', iconUrl: '🍅', hardinessZones: ['4a', '4b', '5a', '5b', '6a', '6b', '7a', '7b', '8a', '8b', '9a', '9b'], sunRequirement: 'full-sun', waterNeeds: 'high', soilPreference: ['loamy'], matureHeightFt: 6, matureWidthFt: 3 },
     { id: 'pepper', commonName: 'Bell Pepper', latinName: 'Capsicum annuum', category: 'vegetable', iconUrl: '🫑', hardinessZones: ['4a', '4b', '5a', '5b', '6a', '6b', '7a', '7b', '8a', '8b', '9a'], sunRequirement: 'full-sun', waterNeeds: 'medium', soilPreference: ['loamy'], matureHeightFt: 3, matureWidthFt: 2 },
     { id: 'carrot', commonName: 'Carrot', latinName: 'Daucus carota', category: 'vegetable', iconUrl: '🥕', hardinessZones: ['3a', '3b', '4a', '4b', '5a', '5b', '6a', '6b', '7a', '7b', '8a', '8b', '9a'], sunRequirement: 'full-sun', waterNeeds: 'medium', soilPreference: ['sandy', 'loamy'], matureHeightFt: 1, matureWidthFt: 0.5 },
     { id: 'lettuce', commonName: 'Lettuce', latinName: 'Lactuca sativa', category: 'vegetable', iconUrl: '🥬', hardinessZones: ['4a', '4b', '5a', '5b', '6a', '6b', '7a', '7b', '8a', '8b', '9a'], sunRequirement: 'partial-sun', waterNeeds: 'high', soilPreference: ['loamy'], matureHeightFt: 1, matureWidthFt: 1 },
     { id: 'cucumber', commonName: 'Cucumber', latinName: 'Cucumis sativus', category: 'vegetable', iconUrl: '🥒', hardinessZones: ['4a', '4b', '5a', '5b', '6a', '6b', '7a', '7b', '8a', '8b', '9a', '9b'], sunRequirement: 'full-sun', waterNeeds: 'high', soilPreference: ['loamy'], matureHeightFt: 1, matureWidthFt: 6 },
 
-    // Herbs
+    // Herbs - Generic first
+    { id: 'generic-herb', commonName: 'Herb (Other)', latinName: 'Herba', category: 'herb', iconUrl: '🌿', hardinessZones: ['4a', '4b', '5a', '5b', '6a', '6b', '7a', '7b', '8a', '8b', '9a'], sunRequirement: 'full-sun', waterNeeds: 'medium', soilPreference: ['loamy'], matureHeightFt: 1, matureWidthFt: 1 },
     { id: 'basil', commonName: 'Basil', latinName: 'Ocimum basilicum', category: 'herb', iconUrl: '🌱', hardinessZones: ['10a', '10b', '11a'], sunRequirement: 'full-sun', waterNeeds: 'medium', soilPreference: ['loamy'], matureHeightFt: 2, matureWidthFt: 1 },
     { id: 'mint', commonName: 'Mint', latinName: 'Mentha', category: 'herb', iconUrl: '🍃', hardinessZones: ['3a', '3b', '4a', '4b', '5a', '5b', '6a', '6b', '7a', '7b', '8a', '8b'], sunRequirement: 'partial-sun', waterNeeds: 'high', soilPreference: ['loamy'], matureHeightFt: 2, matureWidthFt: 2 },
     { id: 'rosemary', commonName: 'Rosemary', latinName: 'Salvia rosmarinus', category: 'herb', iconUrl: '🌿', hardinessZones: ['7a', '7b', '8a', '8b', '9a', '9b', '10a', '10b'], sunRequirement: 'full-sun', waterNeeds: 'low', soilPreference: ['sandy', 'loamy'], matureHeightFt: 4, matureWidthFt: 3 },
@@ -103,7 +108,8 @@ export default function PlantPalette({ onPlantSelect, selectedPlantId }: PlantPa
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Search plants..."
-                        className="input pl-10 py-2 text-sm"
+                        className="input py-2 text-sm"
+                        style={{ paddingLeft: '2.5rem' }}
                     />
                 </div>
 
